@@ -2,7 +2,6 @@ package com.example.java_medical_website.security;
 
 
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;

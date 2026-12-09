@@ -1,3 +1,4 @@
+
 package com.example.java_medical_website.security;
 
 import com.example.java_medical_website.exceptions.CustomAuthenticationEntryPoint;
@@ -32,53 +33,83 @@ public class AuthFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
-            FilterChain filterChain) throws ServletException, IOException {
+            FilterChain filterChain
+    ) throws ServletException, IOException {
 
         String token = getTokenFromRequest(request);
-        String email = null;
-        if (token != null) {
 
+        // Aucun token : on continue normalement.
+        if (!StringUtils.hasText(token)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
-            try {
-                email = jwtService.getUsernameFromToken(token);
+        try {
+            // 1. Extraire l'email depuis le token
+            String email = jwtService.getUsernameFromToken(token);
 
-                // Ici tu peux charger l'utilisateur
-                // et créer le SecurityContext
+            // 2. Vérifier que l'email existe
+            if (StringUtils.hasText(email)
+                    && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-            } catch (Exception ex) {
-                log.error("Exception occurred while extracting username from token", ex);
+                // 3. Charger l'utilisateur
+                UserDetails userDetails =
+                        customUserDetailsService.loadUserByUsername(email);
 
-                AuthenticationException authenticationException =
-                        new BadCredentialsException(ex.getMessage(), ex);
+                // 4. Vérifier la validité du token
+                if (jwtService.isTokenValid(token, userDetails)) {
 
-                customAuthenticationEntryPoint.commence(
-                        request,
-                        response,
-                        authenticationException
-                );
+                    // 5. Créer l'authentification
+                    UsernamePasswordAuthenticationToken authenticationToken =
+                            new UsernamePasswordAuthenticationToken(
+                                    userDetails,
+                                    null,
+                                    userDetails.getAuthorities()
+                            );
 
-                return;
+                    authenticationToken.setDetails(
+                            new WebAuthenticationDetailsSource()
+                                    .buildDetails(request)
+                    );
+
+                    // 6. Enregistrer l'authentification
+                    SecurityContextHolder.getContext()
+                            .setAuthentication(authenticationToken);
+                }
             }
+
+        } catch (Exception ex) {
+
+            log.error("JWT authentication failed", ex);
+
+            SecurityContextHolder.clearContext();
+
+            AuthenticationException authenticationException =
+                    new BadCredentialsException(
+                            "Invalid authentication token",
+                            ex
+                    );
+
+            customAuthenticationEntryPoint.commence(
+                    request,
+                    response,
+                    authenticationException
+            );
+
+            return;
         }
 
+        // 7. Continuer seulement après le traitement du JWT
         filterChain.doFilter(request, response);
-
-        UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
-
-        if(StringUtils.hasText(email) && jwtService.isTokenValid(token, userDetails)) {
-            UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(userDetails, null,
-                    userDetails.getAuthorities());
-
-            authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(authenticationToken);
-        }
-
     }
 
     private String getTokenFromRequest(HttpServletRequest request) {
+
         String tokenWithBearer = request.getHeader("Authorization");
 
-        if (tokenWithBearer != null && tokenWithBearer.startsWith("Bearer ")) {
+        if (tokenWithBearer != null
+                && tokenWithBearer.startsWith("Bearer ")) {
+
             return tokenWithBearer.substring(7);
         }
 
