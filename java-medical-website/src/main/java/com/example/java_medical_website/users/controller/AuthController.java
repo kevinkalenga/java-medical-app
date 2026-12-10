@@ -2,6 +2,8 @@ package com.example.java_medical_website.users.controller;
 
 
 import com.example.java_medical_website.res.Response;
+import com.example.java_medical_website.users.dto.LoginRequest;
+import com.example.java_medical_website.users.dto.LoginResponse;
 import com.example.java_medical_website.users.dto.RegistrationRequest;
 import com.example.java_medical_website.users.service.AuthService;
 import jakarta.validation.Valid;
@@ -22,5 +24,11 @@ public class AuthController {
     public ResponseEntity<Response<String>> register(@RequestBody @Valid
                                                      RegistrationRequest registrationRequest) {
         return ResponseEntity.ok(authService.register(registrationRequest));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<Response<LoginResponse>> login(@RequestBody @Valid
+                                                     LoginRequest loginRequest) {
+        return ResponseEntity.ok(authService.login(loginRequest));
     }
 }
