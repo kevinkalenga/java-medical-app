@@ -17,6 +17,7 @@ import com.example.java_medical_website.users.dto.LoginResponse;
 import com.example.java_medical_website.users.dto.RegistrationRequest;
 import com.example.java_medical_website.users.dto.ResetPasswordRequest;
 import com.example.java_medical_website.users.entity.User;
+import com.example.java_medical_website.users.repo.PasswordResetRepo;
 import com.example.java_medical_website.users.repo.UserRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +43,9 @@ public class AuthServiceImpl implements AuthService{
 
     private final PatientRepo patientRepo;
     private final DoctorRepo doctorRepo;
+
+    private final CodeGenerator codeGenerator;
+    private final PasswordResetRepo passwordResetRepo;
 
     @Value("${password.reset.link}")
     private String resetLink;
