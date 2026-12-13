@@ -16,6 +16,7 @@ import com.example.java_medical_website.users.dto.LoginRequest;
 import com.example.java_medical_website.users.dto.LoginResponse;
 import com.example.java_medical_website.users.dto.RegistrationRequest;
 import com.example.java_medical_website.users.dto.ResetPasswordRequest;
+import com.example.java_medical_website.users.entity.PasswordResetCode;
 import com.example.java_medical_website.users.entity.User;
 import com.example.java_medical_website.users.repo.PasswordResetRepo;
 import com.example.java_medical_website.users.repo.UserRepo;
@@ -25,6 +26,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -157,7 +159,36 @@ public class AuthServiceImpl implements AuthService{
 
     @Override
     public Response<?> forgetPassword(String email) {
-        return null;
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(()-> new NotFoundException("User Not Found"));
+        passwordResetRepo.deleteByUserId(user.getId());
+        String code = codeGenerator.generateUniqueCode();
+
+        PasswordResetCode resetCode = PasswordResetCode.builder()
+                .user(user)
+                .code(code)
+                .expiryDate(calculateExpiryDate())
+                .used(false)
+                .build();
+
+        passwordResetRepo.save(resetCode);
+
+        //send email reset link out
+        NotificationDTO passwordResetEmail = NotificationDTO.builder()
+                .recipient(user.getEmail())
+                .subject("Password Reset Code")
+                .templateName("password-reset")
+                .templateVariables(Map.of(
+                        "name", user.getName(),
+                        "resetLink", resetLink + code
+                ))
+                .build();
+        notificationService.sendEmail(passwordResetEmail, user);
+
+        return Response.builder()
+                .statusCode(200)
+                .message("Password reset code sent to your email")
+                .build();
     }
 
     @Override
@@ -195,6 +226,10 @@ public class AuthServiceImpl implements AuthService{
                 ))
                 .build();
         notificationService.sendEmail(welcomeEmail, user);
+    }
+
+    private LocalDateTime calculateExpiryDate(){
+        return LocalDateTime.now().plusHours(5);
     }
 
 
