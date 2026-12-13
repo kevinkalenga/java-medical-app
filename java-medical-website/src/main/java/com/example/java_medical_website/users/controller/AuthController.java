@@ -5,6 +5,7 @@ import com.example.java_medical_website.res.Response;
 import com.example.java_medical_website.users.dto.LoginRequest;
 import com.example.java_medical_website.users.dto.LoginResponse;
 import com.example.java_medical_website.users.dto.RegistrationRequest;
+import com.example.java_medical_website.users.dto.ResetPasswordRequest;
 import com.example.java_medical_website.users.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,5 +31,10 @@ public class AuthController {
     public ResponseEntity<Response<LoginResponse>> login(@RequestBody @Valid
                                                      LoginRequest loginRequest) {
         return ResponseEntity.ok(authService.login(loginRequest));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Response<?>> forgetPassword(@RequestBody ResetPasswordRequest resetPasswordRequest) {
+        return ResponseEntity.ok(authService.forgetPassword(resetPasswordRequest.getEmail()));
     }
 }
