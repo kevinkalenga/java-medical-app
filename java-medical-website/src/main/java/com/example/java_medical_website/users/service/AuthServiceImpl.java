@@ -25,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -158,6 +159,7 @@ public class AuthServiceImpl implements AuthService{
     }
 
     @Override
+    @Transactional
     public Response<?> forgetPassword(String email) {
         User user = userRepo.findByEmail(email)
                 .orElseThrow(()-> new NotFoundException("User Not Found"));
@@ -192,6 +194,7 @@ public class AuthServiceImpl implements AuthService{
     }
 
     @Override
+    @Transactional
     public Response<?> updatePasswordViaResetCode(ResetPasswordRequest resetPasswordRequest) {
 
         String code = resetPasswordRequest.getCode();
